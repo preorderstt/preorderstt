@@ -28,10 +28,11 @@ Confidence must be low, medium, or high. Keep confidence low unless the item and
     const raw = await response.text();
     let data={}; try { data=JSON.parse(raw); } catch {}
     if (!response.ok) {
-      const googleMessage = String(data?.error?.message || "No additional details were returned.").slice(0, 300);
+      const apiMessage = data?.error?.message || raw || "No error details returned by Google.";
       return Response.json({
-        error: "Google photo analysis failed (HTTP " + response.status + "): " + googleMessage,
-        upstreamStatus: response.status
+        error: "Google photo analysis failed (HTTP " + response.status + "): " + String(apiMessage).slice(0, 500),
+        upstreamStatus: response.status,
+        model: "gemini-3.8-flash"
       }, {status:502});
     }
     const text = data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("") || "";
