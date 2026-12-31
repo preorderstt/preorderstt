@@ -20,14 +20,21 @@ Do not claim to know the exact weight. A photo has no reliable scale and may not
 Use a conservative typical retail-item estimate. If the item is too unclear or has no meaningful visual size reference, return null weight.
 Return ONLY JSON: {"item":"short item description","weightLb":0.75,"confidence":"low"}
 Confidence must be low, medium, or high. Keep confidence low unless the item and approximate size are clearly identifiable.`;
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method:"POST",
       headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
       body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mimeType,data:image}}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})
     });
     const raw = await response.text();
     let data={}; try { data=JSON.parse(raw); } catch {}
-    if (!response.ok) return Response.json({error:"Google photo analysis failed (HTTP "+response.status+"). Please try again."},{status:502});
+    if (!response.ok) {
+      const apiMessage = data?.error?.message || raw || "No error details returned by Google.";
+      return Response.json({
+        error: "Google photo analysis failed (HTTP " + response.status + "): " + String(apiMessage).slice(0, 500),
+        upstreamStatus: response.status,
+        model: "gemini-3.8-flash"
+      }, {status:502});
+    }
     const text = data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("") || "";
     let result; try { result=JSON.parse(text); } catch {}
     const weight=Number(result?.weightLb);
